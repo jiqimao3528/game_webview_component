@@ -2,30 +2,35 @@
 
 A Flutter plugin for Android web games with a dedicated process, isolated WebView storage, and engine prewarming.
 
-Android 游戏 WebView 容器，基于 [webview_flutter](https://pub.dev/packages/webview_flutter)。
-游戏页面运行在独立的 `:game_webview` 进程中，并使用独立的 WebView 数据目录，
-用于将游戏的 Cookie、LocalStorage 和 HTTP 缓存与宿主主进程中的 WebView 分开。
+[Chinese documentation](README.zh-CN.md)
 
-## 环境要求
+Built on [webview_flutter](https://pub.dev/packages/webview_flutter), this plugin
+runs game pages in a dedicated `:game_webview` process with a separate WebView
+data directory. This separates game cookies, LocalStorage, and HTTP cache from
+WebViews in the host application's main process.
 
-- Flutter 3.47.0 及以上，Dart 3.13.4 及以上。
-- Android 9（API 28）及以上，宿主应用的 `minSdk` 必须至少为 28。
-- 仅提供 Android 实现。
+## Requirements
 
-## 接入
+- Flutter 3.47.0 or later and Dart 3.13.4 or later.
+- Android 9 (API 28) or later. The host application's `minSdk` must be at least 28.
+- Only Android is supported.
 
-在 `pubspec.yaml` 中添加依赖：
+## Getting started
+
+Add the dependency to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  game_webview_component: ^0.2.1
+  game_webview_component: ^0.2.2
 ```
 
-插件清单会自动合并 `INTERNET` 权限。宿主需将 Android `minSdk` 设置为 28 或更高，
-并在 Flutter `pubspec.yaml` 的 `flutter` 节点下启用 `uses-material-design: true`，
-以显示默认页面的 Material 图标。
+The plugin manifest automatically adds the `INTERNET` permission. Set the host
+application's Android `minSdk` to 28 or higher, and enable
+`uses-material-design: true` under `flutter` in its `pubspec.yaml` to display the
+Material icons used by the default game page.
 
-在宿主 `main()` 中根据初始路由选择入口。`MyApp` 表示宿主现有的应用组件：
+Select the entry point in the host's `main()` based on the initial route.
+`MyApp` below represents your existing application widget:
 
 ```dart
 import 'package:flutter/material.dart';
@@ -38,87 +43,116 @@ void main() {
 }
 ```
 
-打开游戏：
+Open a game:
 
 ```dart
 await GameWebViewComponent.open('https://example.com/game/index.html');
 ```
 
-`open()` 在原生启动请求完成后返回，不等待游戏加载或关闭。
-默认页面的返回按钮和系统返回操作会先执行页面清理，再关闭游戏 Activity。
-单独调用 `GameWebViewComponent.close()` 只请求原生 Activity 结束，不执行 WebView 清理。
+`open()` returns when the native launch request completes; it does not wait for
+the game to load or close. The default page's back button and system back action
+perform page cleanup before closing the game Activity. Calling
+`GameWebViewComponent.close()` directly only requests that the native Activity
+finish; it does not clean up the WebView.
 
-## 预热
+## Prewarming
 
-可在宿主处于前台时请求预热，提前预建 FlutterEngine，并尝试初始化游戏进程中的 WebView 运行时：
+While the host application is in the foreground, you can request prewarming to
+create a FlutterEngine in advance and attempt to initialize the WebView runtime
+in the game process:
 
 ```dart
 await GameWebViewComponent.prewarm();
 ```
 
-`prewarm()` 返回表示宿主侧原生调用已返回，不表示游戏进程已完成预热。
-预热会额外占用内存，启动耗时取决于设备、系统 WebView 和游戏资源。
-打开页面时若没有缓存的预热引擎，Activity 会创建新引擎。
-手动调用 `prewarm()` 是可选步骤；当前实现会在游戏 Activity 正常结束时自动再次尝试预热，
-没有提供关闭这项自动预热的配置。
+`prewarm()` returns when the host-side native call returns, which does not mean
+the game process has finished prewarming. Prewarming uses additional memory.
+Startup time depends on the device, system WebView, and game resources.
+If no cached prewarmed engine is available when opening a page, the Activity
+creates a new engine.
 
-## 多进程接入注意事项
+Calling `prewarm()` manually is optional. The current implementation also
+attempts to prewarm again automatically when the game Activity finishes
+normally. There is currently no configuration to disable this automatic
+prewarming.
 
-Activity、Service 和初始化 Provider 由插件清单合并到宿主应用。
-宿主的 `Application.onCreate()` 也会在游戏进程执行；涉及第三方 SDK 初始化时，
-需要检查其多进程支持情况，并按进程区分初始化逻辑。
-WebView 数据目录必须在游戏进程首次使用 WebView 前设置。
+## Integrating multiple processes
 
-数据目录隔离发生在宿主主进程与游戏进程之间。游戏进程中的多个游戏页面仍共享同一目录，
-关闭页面不会清除 Cookie、LocalStorage 或 HTTP 缓存。
+The plugin manifest merges its Activity, Service, and initialization Provider
+into the host application. The host's `Application.onCreate()` also runs in the
+game process. Check whether third-party SDKs support multiple processes, and
+adjust their initialization logic for each process as needed. The WebView data
+directory must be set before the game process first uses WebView.
 
-组件接受 HTTP 和 HTTPS 地址，不强制 HTTPS，也不自动改写地址。
-HTTP 是否可以加载取决于宿主的 Android 网络安全配置。
-示例应用允许明文流量，便于本地调试。
+Storage isolation applies between the host's main process and the game process.
+Game pages in the game process still share the same data directory. Closing a
+page does not clear cookies, LocalStorage, or HTTP cache.
 
-## 页面与交互
+The component accepts HTTP and HTTPS URLs. It does not enforce HTTPS or rewrite
+URLs. Loading HTTP content depends on the host's Android network security
+configuration. The example application allows cleartext traffic for local
+debugging.
 
-- 默认页面显示初始地址的域名、返回按钮、WebView 网页加载进度和错误信息。
-  网页加载完成不表示 Unity 或其他游戏的资源已加载完成，组件不检测游戏就绪状态。
-- 默认入口校验游戏地址，仅接受带主机名的 HTTP/HTTPS 地址。
-  导航回调会拦截其他协议；关闭清理时允许内部导航到 `about:blank`。
-- 默认页面关闭时，如果页面提供 `window.unloadUnity()`，会尝试调用并有界等待，
-  随后尝试导航到 `about:blank`，再请求结束 Activity。清理异常或超时会继续关闭。
-- `MessageFromUnityWebGL` 通道接收的消息与控制台消息保存在内存中，最多 30 条，每条最多 500 字符。
-  内置通道只记录日志，不解析游戏指令，也不向宿主主进程转发消息。
-  日志会过滤部分 token 参数和 JWT 格式文本，不会由组件写入日志文件。
-  过滤规则不覆盖所有敏感数据，不要向日志发送凭据或其他敏感数据。
+## Page behavior and interaction
 
-## WebGL 音频
+- The default page displays the initial URL's host, a back button, WebView page
+  loading progress, and errors. A finished page load does not mean Unity or
+  other game resources are ready; the component does not detect game readiness.
+- The default entry point validates game URLs and accepts only HTTP/HTTPS URLs
+  with a host. Navigation callbacks block other schemes, except the internal
+  navigation to `about:blank` during cleanup.
+- When the default page closes, it attempts to call `window.unloadUnity()` if
+  the page provides it, waits for a bounded period, then attempts to navigate to
+  `about:blank` before requesting that the Activity finish. Cleanup errors or
+  timeouts do not prevent closing.
+- Messages received through `MessageFromUnityWebGL` and console messages are
+  stored in memory, with up to 30 entries of at most 500 characters each. The
+  built-in channel only records logs; it does not parse game commands or forward
+  messages to the host's main process. Logs redact some token parameters and
+  JWT-formatted text and are not written to log files by this component. These
+  rules do not cover all sensitive data; do not send credentials or other
+  sensitive information to the logs.
 
-`GameWebViewCore.initialize()` 已在加载游戏地址之前设置 Android WebView：
+## WebGL audio
+
+Before loading the game URL, `GameWebViewCore.initialize()` already configures
+Android WebView with:
 
 ```dart
 await androidController.setMediaPlaybackRequiresUserGesture(false);
 ```
 
-以上代码展示组件内部已执行的设置，接入方不需要复制。
-使用默认 `GameApp` / `GameWebViewPage`，或使用 `GameWebViewCore` 并调用 `initialize()`，
-无需在宿主中重复配置这一自动播放选项。
+This snippet shows a setting applied internally; you do not need to copy it.
+When using the default `GameApp` / `GameWebViewPage`, or using `GameWebViewCore`
+and calling `initialize()`, you do not need to configure this autoplay option
+again in the host.
 
-这项设置取消 Android WebView 的媒体播放用户手势要求。
-组件不会主动调用游戏的 `AudioContext.resume()`，也不修改游戏的音量、静音或音频启动逻辑。
-实际能否发声仍取决于游戏的音频实现和设备的系统 WebView；组件不保证所有 WebGL 游戏自动发声。
-如果自行创建 WebViewController 并绕过 `GameWebViewCore`，需要自行配置媒体播放选项。
+This setting removes Android WebView's user gesture requirement for media
+playback. The component does not call the game's `AudioContext.resume()` or
+change its volume, mute state, or audio startup logic. Whether audio plays
+still depends on the game's implementation and the device's system WebView;
+automatic audio playback is not guaranteed for every WebGL game. If you create
+your own WebViewController and bypass `GameWebViewCore`, configure media
+playback yourself.
 
-自定义 Flutter 页面可使用 `GameWebViewCore` 处理加载、日志和关闭逻辑，
-并参考 `GameWebViewPage` 组织界面。
-状态更新通过 `onChanged` 通知，日志更新通过 `onLogChanged` 通知。
-独立进程由 `open()` 启动的原生 Activity 提供；直接在宿主页面使用
-`GameWebViewPage` 或 `GameWebViewCore` 不会自动创建独立进程。
-如需替换原生启动页面，可继承 `GameWebViewActivity`、覆写 `getInitialRoute()`，
-在宿主清单中声明该 Activity 并配置游戏进程，再从宿主原生代码启动。
-默认 `open()` 始终启动组件提供的 Activity。
+## Custom pages and JavaScript
 
-JS 与 Dart 交互可使用 `WebViewController.addJavaScriptChannel`、
-`runJavaScript` 和 `runJavaScriptReturningResult`。
+Custom Flutter pages can use `GameWebViewCore` for loading, logging, and cleanup,
+with `GameWebViewPage` as a UI reference. State changes are reported through
+`onChanged`; log updates are reported through `onLogChanged`.
 
-## 示例
+The dedicated process is provided by the native Activity launched by `open()`.
+Using `GameWebViewPage` or `GameWebViewCore` directly in a host page does not
+automatically create a separate process. To replace the native launch page,
+subclass `GameWebViewActivity`, override `getInitialRoute()`, declare that
+Activity with the game process in the host manifest, and launch it from host
+native code. The default `open()` always launches the Activity provided by this
+component.
+
+For JavaScript/Dart interaction, use `WebViewController.addJavaScriptChannel`,
+`runJavaScript`, and `runJavaScriptReturningResult`.
+
+## Example
 
 ```powershell
 cd example
@@ -126,18 +160,21 @@ flutter pub get
 flutter run
 ```
 
-输入游戏地址后点击“打开游戏”。完整入口代码见 [example/lib/main.dart](example/lib/main.dart)。
+Enter a game URL and tap the open-game button. See
+[example/lib/main.dart](example/lib/main.dart) for the complete entry point.
 
-## 开发检查
+## Development checks
 
 ```powershell
 flutter analyze
 flutter test
 ```
 
-游戏兼容性取决于设备的系统 WebView 版本和游戏对 WebGL、WebAssembly 等能力的要求。
-发布前应在目标设备验证冷启动、预热、页面关闭和加载失败等场景。
+Game compatibility depends on the device's system WebView version and the
+game's requirements for WebGL, WebAssembly, and other capabilities. Before
+release, verify cold startup, prewarming, page closing, and loading failures on
+target devices.
 
-## 许可证
+## License
 
-[MIT](LICENSE) © 2026 Tengfanmiao.
+[MIT](LICENSE). Copyright 2026 Tengfanmiao.
