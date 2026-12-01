@@ -2,6 +2,11 @@
 
 [Chinese changelog](doc/zh-CN/CHANGELOG.md)
 
+## 0.2.3
+
+- Migrate the default game UI to `material_ui` to address the Flutter 3.50
+  deprecation of `package:flutter/material.dart`.
+
 ## 0.2.2
 
 - Provide English README and changelog files for pub.dev's documentation checks.

@@ -20,7 +20,7 @@ Android 游戏 WebView 容器，基于 [webview_flutter](https://pub.dev/package
 
 ```yaml
 dependencies:
-  game_webview_component: ^0.2.2
+  game_webview_component: ^0.2.3
 ```
 
 插件清单会自动合并 `INTERNET` 权限。宿主需将 Android `minSdk` 设置为 28 或更高，
@@ -30,7 +30,7 @@ dependencies:
 在宿主 `main()` 中根据初始路由选择入口。`MyApp` 表示宿主现有的应用组件：
 
 ```dart
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:game_webview_component/game_webview_component.dart';
 
 void main() {

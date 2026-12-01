@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:game_webview_component/game_webview_component.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   // 游戏进程（GameWebViewActivity）把初始路由设为 gameRouteName；

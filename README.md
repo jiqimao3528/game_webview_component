@@ -21,7 +21,7 @@ Add the dependency to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  game_webview_component: ^0.2.2
+  game_webview_component: ^0.2.3
 ```
 
 The plugin manifest automatically adds the `INTERNET` permission. Set the host
@@ -33,7 +33,7 @@ Select the entry point in the host's `main()` based on the initial route.
 `MyApp` below represents your existing application widget:
 
 ```dart
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:game_webview_component/game_webview_component.dart';
 
 void main() {

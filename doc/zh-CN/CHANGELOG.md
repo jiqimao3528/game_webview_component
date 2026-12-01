@@ -2,6 +2,10 @@
 
 [English changelog](../../CHANGELOG.md)
 
+## 0.2.3
+
+- 将默认游戏界面迁移到 `material_ui`，修复 Flutter 3.50 对旧 Material 导入的弃用提示。
+
 ## 0.2.2
 
 - 为 pub.dev 的文档检查提供英文 README 和更新日志。

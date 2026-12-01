@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_webview_component/game_webview_component.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   const channel = MethodChannel('dev.game_webview_component/channel');
