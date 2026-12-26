@@ -8,9 +8,11 @@ import 'game_url_policy.dart';
 /// 游戏 WebView 的核心状态与行为：加载、导航策略、超时、关闭清理。
 /// 供 GameWebViewPage 和自定义页面使用。
 class GameWebViewCore {
-  GameWebViewCore({required this.uri}) : _mainFrameUri = uri;
+  GameWebViewCore({required this.uri, this.mixedContentMode})
+    : _mainFrameUri = uri;
 
   final Uri uri;
+  final MixedContentMode? mixedContentMode;
   final logs = <String>[];
   WebViewController? controller;
   Timer? _timeout;
@@ -47,6 +49,11 @@ class GameWebViewCore {
         if (next.platform is AndroidWebViewController)
           (next.platform as AndroidWebViewController)
               .setMediaPlaybackRequiresUserGesture(false),
+        if (mixedContentMode != null &&
+            next.platform is AndroidWebViewController)
+          (next.platform as AndroidWebViewController).setMixedContentMode(
+            mixedContentMode!,
+          ),
         // Unity 模板通过该桥回传消息；Android 侧等价于 addJavascriptInterface。
         next.addJavaScriptChannel(
           'MessageFromUnityWebGL',
